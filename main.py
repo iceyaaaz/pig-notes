@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 import time
 
 from fastapi import FastAPI, Request
@@ -8,9 +9,13 @@ from routers import pens
 from routers import feeds
 
 
-Base.metadata.create_all(engine)
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    Base.metadata.create_all(engine)
+    yield
+    
 
-app = FastAPI(title = '饲养记录本')
+app = FastAPI(title = '饲养记录本',lifespan=lifespan)
 app.include_router(pens.router)
 
 app.include_router(feeds.router)
