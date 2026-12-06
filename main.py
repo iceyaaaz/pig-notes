@@ -1,14 +1,30 @@
-from fastapi import FastAPI
+import time
+
+from fastapi import FastAPI, Request
 
 import models
 from database import Base,engine
 from routers import pens
+from routers import feeds
 
 
 Base.metadata.create_all(engine)
 
 app = FastAPI(title = '饲养记录本')
 app.include_router(pens.router)
+
+app.include_router(feeds.router)
+
+@app.middleware('http')
+async def timing(request: Request,call_next):
+    print('-->中间件：请求进来',request.method,request.url.path)
+    start = time.perf_counter()
+    response = await call_next(request)
+    ms = (time.perf_counter() - start) * 1000
+    response.headers['X-Process-Time-ms'] = f'{ms:.1f}'
+    print('<-- 中间件：响应出去',response.status_code,f'{ms:.1f}ms')
+    return response
+    
 
 
 
